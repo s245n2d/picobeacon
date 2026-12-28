@@ -134,6 +134,7 @@
       <div class="tabs">
         <button class="tab-btn active" id="tab-dashboard" onclick="switchMode('dashboard')">Dashboard</button>
         <button class="tab-btn" id="tab-status" onclick="switchMode('status')">Public Status</button>
+        <button class="tab-btn" id="lang-toggle" onclick="toggleLang()">JA</button>
       </div>
     </header>
 
@@ -150,9 +151,9 @@
         <div class="form-actions">
           <label class="checkbox">
             <input type="checkbox" id="public" checked />
-            Show on Public Status Page
+            <span id="label-public">Show on Public Status Page</span>
           </label>
-          <button type="submit" class="primary">+ Add Monitor</button>
+          <button type="submit" class="primary" id="btn-add">+ Add Monitor</button>
         </div>
       </form>
     </div>
@@ -161,7 +162,71 @@
   </div>
 
   <script>
+    const i18n = {
+      en: {
+        dashboard: 'Dashboard',
+        publicStatus: 'Public Status',
+        allUp: 'All systems operational',
+        hasDown: 'Some systems are experiencing issues',
+        noMonitors: 'No monitors configured yet',
+        emptyHint: 'Add your first monitor above to start tracking uptime.',
+        namePlaceholder: 'Name (e.g. My Blog)',
+        urlPlaceholder: 'https://example.com',
+        intervalPlaceholder: 'Interval (sec)',
+        webhookPlaceholder: 'Discord/Slack Webhook (optional)',
+        showPublic: 'Show on Public Status Page',
+        addBtn: '+ Add Monitor',
+        uptime: 'uptime',
+        delete: 'Delete',
+        up: 'UP',
+        down: 'DOWN'
+      },
+      ja: {
+        dashboard: 'ダッシュボード',
+        publicStatus: '公開ステータス',
+        allUp: 'すべてのシステムは正常に稼働しています',
+        hasDown: '一部のシステムで障害が発生しています',
+        noMonitors: '監視対象がまだ登録されていません',
+        emptyHint: '上のフォームから最初の監視対象を追加してください。',
+        namePlaceholder: '名前 (例: マイブログ)',
+        urlPlaceholder: 'https://example.com',
+        intervalPlaceholder: '監視間隔 (秒)',
+        webhookPlaceholder: 'Discord/Slack Webhook (任意)',
+        showPublic: '公開ステータスページに表示する',
+        addBtn: '+ 監視を追加',
+        uptime: '稼働率',
+        delete: '削除',
+        up: '正常',
+        down: '停止'
+      }
+    };
+
+    let lang = localStorage.getItem('pw_lang') || (navigator.language.startsWith('ja') ? 'ja' : 'en');
     let mode = 'dashboard';
+    let lastList = [];
+
+    function t(key) {
+      return (i18n[lang] && i18n[lang][key]) || i18n.en[key];
+    }
+
+    function applyLang() {
+      document.getElementById('tab-dashboard').textContent = t('dashboard');
+      document.getElementById('tab-status').textContent = t('publicStatus');
+      document.getElementById('lang-toggle').textContent = lang === 'en' ? '日本語' : 'EN';
+      document.getElementById('name').placeholder = t('namePlaceholder');
+      document.getElementById('url').placeholder = t('urlPlaceholder');
+      document.getElementById('interval').placeholder = t('intervalPlaceholder');
+      document.getElementById('webhook').placeholder = t('webhookPlaceholder');
+      document.getElementById('label-public').textContent = t('showPublic');
+      document.getElementById('btn-add').textContent = t('addBtn');
+    }
+
+    function toggleLang() {
+      lang = lang === 'en' ? 'ja' : 'en';
+      localStorage.setItem('pw_lang', lang);
+      applyLang();
+      renderMonitors(lastList);
+    }
 
     function switchMode(next) {
       mode = next;
@@ -179,19 +244,20 @@
     }
 
     function renderMonitors(list) {
+      lastList = list;
       const container = document.getElementById('monitors-list');
       const banner = document.getElementById('status-banner');
 
       if (list.length === 0) {
         banner.className = 'banner all-up';
-        banner.textContent = 'No monitors configured yet';
-        container.innerHTML = '<div class="empty">Add your first monitor above to start tracking uptime.</div>';
+        banner.textContent = t('noMonitors');
+        container.innerHTML = `<div class="empty">${t('emptyHint')}</div>`;
         return;
       }
 
       const anyDown = list.some(m => m.heartbeats && m.heartbeats.length > 0 && !m.up);
       banner.className = 'banner ' + (anyDown ? 'has-down' : 'all-up');
-      banner.textContent = anyDown ? 'Some systems are experiencing issues' : 'All systems operational';
+      banner.textContent = anyDown ? t('hasDown') : t('allUp');
 
       container.innerHTML = list.map(m => {
         const hbs = m.heartbeats || [];
@@ -200,23 +266,23 @@
           const idx = hbs.length - 40 + i;
           if (idx < 0) return '<div class="bar"></div>';
           const hb = hbs[idx];
-          const title = `${new Date(hb.timestamp).toLocaleTimeString()} - ${hb.up ? 'UP' : 'DOWN'} (${hb.latency_ms}ms)`;
+          const title = `${new Date(hb.timestamp).toLocaleTimeString()} - ${hb.up ? t('up') : t('down')} (${hb.latency_ms}ms)`;
           return `<div class="bar ${hb.up ? 'up' : 'down'}" title="${title}"></div>`;
         }).join('');
 
         const delBtn = mode === 'dashboard'
-          ? `<button class="danger" onclick="deleteMonitor('${m.id}')">Delete</button>`
+          ? `<button class="danger" onclick="deleteMonitor('${m.id}')">${t('delete')}</button>`
           : '';
 
         return `
           <div class="card">
             <div class="mon-header">
               <div class="mon-title">
-                <span class="badge ${isUp ? 'up' : 'down'}">${isUp ? 'UP' : 'DOWN'}</span>
+                <span class="badge ${isUp ? 'up' : 'down'}">${isUp ? t('up') : t('down')}</span>
                 <span>${escapeHtml(m.name)}</span>
               </div>
               <div class="mon-meta">
-                <span>${m.uptime_percent ? m.uptime_percent.toFixed(1) : '100.0'}% uptime</span>
+                <span>${m.uptime_percent ? m.uptime_percent.toFixed(1) : '100.0'}% ${t('uptime')}</span>
                 <span>${m.last_latency_ms || 0} ms</span>
                 ${delBtn}
               </div>
@@ -256,6 +322,7 @@
       return str.replace(/[&<>"']/g, s => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]));
     }
 
+    applyLang();
     loadMonitors();
     setInterval(loadMonitors, 5000);
   </script>

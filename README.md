@@ -9,6 +9,8 @@
 [![Docker](https://img.shields.io/badge/Docker-Ready-2496ED?style=flat-square&logo=docker&logoColor=white)](Dockerfile)
 [![Zero Dependencies](https://img.shields.io/badge/Dependencies-Zero-2ea043?style=flat-square)](#features)
 
+[English](README.md) | [日本語](README.ja.md)
+
 [Features](#features) • [Quick Start](#quick-start) • [Docker](#run-with-docker) • [API](#api) • [Contributing](#contributing)
 
 </div>
