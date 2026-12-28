@@ -1,8 +1,8 @@
 <div align="center">
 
-# 🟢 PulseWatch
+# PulseWatch
 
-**Go製の超軽量・シングルバイナリで動くセルフホスト型 死活監視＆ステータスページ**
+**Go製の軽量・シングルバイナリで動くセルフホスト型 死活監視＆ステータスページ**
 
 [![Go Version](https://img.shields.io/badge/Go-1.26+-00ADD8?style=flat-square&logo=go&logoColor=white)](https://go.dev/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square)](LICENSE)
@@ -11,25 +11,23 @@
 
 [English](README.md) | [日本語](README.ja.md)
 
-[特徴](#特徴) • [クイックスタート](#クイックスタート) • [Docker](#dockerで動かす) • [API](#api) • [貢献](#コントリビュート)
+[特徴](#特徴) • [クイックスタート](#クイックスタート) • [Docker](#dockerで動かす) • [API](#api) • [コントリビュート](#コントリビュート)
 
 </div>
 
 ---
 
-## ✨ 特徴
+## 特徴
 
 | 特徴 | 説明 |
 | :--- | :--- |
-| 🚀 **シングルバイナリ** | Go標準ライブラリのみで構築（Web UIも `embed.FS` で内蔵）。Node.jsや外部DBは不要です。 |
-| 🪶 **超軽量** | メモリ約20MB程度で動作するため、格安VPSやエッジ環境でも余裕で動きます。 |
-| 📊 **公開ステータスページ** | ダークモード対応のステータスページを標準搭載（日本語 / 英語切り替え対応）。 |
-| 🔔 **Webhook 通知** | 障害発生時や復旧時に **Discord**・**Slack**・カスタムWebhookへ即座に通知します。 |
-| 💾 **シンプルな永続化** | 設定や監視履歴は単一のJSONファイル（`data/monitors.json`）に保存されます。 |
+| **シングルバイナリ** | Go標準ライブラリのみで構築（Web UIも `embed.FS` で内蔵）。Node.jsや外部DBは不要です。 |
+| **超軽量** | メモリ約20MB程度で動作するため、小規模なVPSやエッジ環境でも余裕で動きます。 |
+| **公開ステータスページ** | ダークモード対応のステータスページを標準搭載（日本語 / 英語切り替え対応）。 |
+| **Webhook 通知** | 障害発生時や復旧時に Discord・Slack・カスタムWebhookへ即座に通知します。 |
+| **シンプルな永続化** | 設定や監視履歴は単一のJSONファイル（`data/monitors.json`）に保存されます。 |
 
----
-
-## 🚀 クイックスタート
+## クイックスタート
 
 ### Go で直接実行
 ```bash
@@ -49,11 +47,7 @@ go build -ldflags="-s -w" -o pulsewatch .
 ./pulsewatch -addr :8080 -data data/monitors.json
 ```
 
----
-
-## 🔌 API
-
-シンプルな REST API を備えています：
+## API
 
 - `GET /api/monitors` — 監視対象の一覧取得（`?public=true` で公開対象のみ）
 - `POST /api/monitors` — 監視対象の追加
@@ -68,12 +62,10 @@ go build -ldflags="-s -w" -o pulsewatch .
   ```
 - `DELETE /api/monitors/{id}` — 監視対象の削除
 
----
+## コントリビュート
 
-## 🤝 コントリビュート
+Issue の報告や Pull Request は歓迎します。
 
-Issue の報告や Pull Request は大歓迎です！
-
-## 📄 ライセンス
+## ライセンス
 
 [MIT](LICENSE)

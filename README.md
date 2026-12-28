@@ -1,8 +1,8 @@
 <div align="center">
 
-# 🟢 PulseWatch
+# PulseWatch
 
-**A super lightweight, single-binary self-hosted uptime monitor & status page built with Go.**
+**A lightweight, single-binary self-hosted uptime monitor & status page built with Go.**
 
 [![Go Version](https://img.shields.io/badge/Go-1.26+-00ADD8?style=flat-square&logo=go&logoColor=white)](https://go.dev/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square)](LICENSE)
@@ -17,19 +17,17 @@
 
 ---
 
-## ✨ Features
+## Features
 
 | Feature | Description |
 | :--- | :--- |
-| 🚀 **Single Binary** | Pure Go standard library with embedded Web UI (`embed.FS`). No Node.js, no external DB required. |
-| 🪶 **Ultra Lightweight** | Runs comfortably in ~20MB RAM — ideal for cheap VPS or edge nodes. |
-| 📊 **Public Status Page** | Built-in dark-mode status page with real-time heartbeat bars & uptime percentage. |
-| 🔔 **Webhook Alerts** | Instant notifications to **Discord**, **Slack**, or any custom webhook when a service goes down or recovers. |
-| 💾 **Simple Persistence** | Stores monitor configs and heartbeat history in a single JSON file (`data/monitors.json`). |
+| **Single Binary** | Pure Go standard library with embedded Web UI (`embed.FS`). No Node.js or external DB required. |
+| **Lightweight** | Runs comfortably in ~20MB RAM — ideal for small VPS or edge nodes. |
+| **Public Status Page** | Built-in dark-mode status page with real-time heartbeat bars, uptime percentage, and EN/JA toggle. |
+| **Webhook Alerts** | Instant notifications to Discord, Slack, or any custom webhook when a service goes down or recovers. |
+| **Simple Persistence** | Stores monitor configs and heartbeat history in a single JSON file (`data/monitors.json`). |
 
----
-
-## 🚀 Quick Start
+## Quick Start
 
 ### Run directly with Go
 ```bash
@@ -49,11 +47,7 @@ go build -ldflags="-s -w" -o pulsewatch .
 ./pulsewatch -addr :8080 -data data/monitors.json
 ```
 
----
-
-## 🔌 API
-
-PulseWatch provides a simple REST API:
+## API
 
 - `GET /api/monitors` — List all monitors (`?public=true` for public status page only)
 - `POST /api/monitors` — Add a new monitor
@@ -68,13 +62,10 @@ PulseWatch provides a simple REST API:
   ```
 - `DELETE /api/monitors/{id}` — Remove a monitor
 
----
+## Contributing
 
-## 🤝 Contributing
+Contributions, issues, and feature requests are welcome.
 
-Contributions, issues, and feature requests are welcome!  
-Feel free to check the issues page or submit a Pull Request.
+## License
 
-## 📄 License
-
-This project is [MIT](LICENSE) licensed.
+[MIT](LICENSE)
