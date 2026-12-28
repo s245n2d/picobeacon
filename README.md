@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="web/icon.png" width="80" alt="PicoBeacon" />
+
 # PicoBeacon
 
 **A lightweight, single-binary self-hosted uptime monitor & status page built with Go.**

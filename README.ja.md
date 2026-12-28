@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="web/icon.png" width="80" alt="PicoBeacon" />
+
 # PicoBeacon
 
 **Go製の軽量・シングルバイナリで動くセルフホスト型 死活監視＆ステータスページ**
