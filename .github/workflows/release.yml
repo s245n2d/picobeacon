@@ -37,8 +37,8 @@ jobs:
           GOARCH: ${{ matrix.goarch }}
           CGO_ENABLED: 0
         run: |
-          go build -ldflags="-s -w" -o pulsewatch-${{ matrix.goos }}-${{ matrix.goarch }}${{ matrix.ext }} .
+          go build -ldflags="-s -w" -o picobeacon-${{ matrix.goos }}-${{ matrix.goarch }}${{ matrix.ext }} .
       - name: Upload Release Asset
         uses: softprops/action-gh-release@v2
         with:
-          files: pulsewatch-${{ matrix.goos }}-${{ matrix.goarch }}${{ matrix.ext }}
+          files: picobeacon-${{ matrix.goos }}-${{ matrix.goarch }}${{ matrix.ext }}

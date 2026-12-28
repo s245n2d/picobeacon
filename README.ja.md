@@ -1,6 +1,6 @@
 <div align="center">
 
-# PulseWatch
+# PicoBeacon
 
 **Go製の軽量・シングルバイナリで動くセルフホスト型 死活監視＆ステータスページ**
 
@@ -37,14 +37,14 @@ go run .
 
 ### Dockerで動かす
 ```bash
-docker build -t pulsewatch .
-docker run -d -p 8080:8080 -v $(pwd)/data:/app/data --name pulsewatch pulsewatch
+docker build -t picobeacon .
+docker run -d -p 8080:8080 -v $(pwd)/data:/app/data --name picobeacon picobeacon
 ```
 
 ### ソースからビルド (Linux / macOS / Windows)
 ```bash
-go build -ldflags="-s -w" -o pulsewatch .
-./pulsewatch -addr :8080 -data data/monitors.json
+go build -ldflags="-s -w" -o picobeacon .
+./picobeacon -addr :8080 -data data/monitors.json
 ```
 
 ## API

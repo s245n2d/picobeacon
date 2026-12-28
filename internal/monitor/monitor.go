@@ -209,7 +209,7 @@ func SendWebhook(webhookURL, name, targetURL string, up bool, msg string) {
 	if up {
 		status = "UP"
 	}
-	text := fmt.Sprintf("[PulseWatch] %s (%s) is %s", name, targetURL, status)
+	text := fmt.Sprintf("[PicoBeacon] %s (%s) is %s", name, targetURL, status)
 	if msg != "" && !up {
 		text += fmt.Sprintf(" - %s", msg)
 	}

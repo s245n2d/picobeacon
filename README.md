@@ -1,6 +1,6 @@
 <div align="center">
 
-# PulseWatch
+# PicoBeacon
 
 **A lightweight, single-binary self-hosted uptime monitor & status page built with Go.**
 
@@ -37,14 +37,14 @@ Open **http://localhost:8080** in your browser.
 
 ### Run with Docker
 ```bash
-docker build -t pulsewatch .
-docker run -d -p 8080:8080 -v $(pwd)/data:/app/data --name pulsewatch pulsewatch
+docker build -t picobeacon .
+docker run -d -p 8080:8080 -v $(pwd)/data:/app/data --name picobeacon picobeacon
 ```
 
 ### Build from Source (Linux / macOS / Windows)
 ```bash
-go build -ldflags="-s -w" -o pulsewatch .
-./pulsewatch -addr :8080 -data data/monitors.json
+go build -ldflags="-s -w" -o picobeacon .
+./picobeacon -addr :8080 -data data/monitors.json
 ```
 
 ## API

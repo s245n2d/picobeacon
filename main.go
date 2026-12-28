@@ -10,7 +10,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/example/pulsewatch/internal/monitor"
+	"github.com/s245n2d/picobeacon/internal/monitor"
 )
 
 //go:embed web/*
@@ -93,7 +93,7 @@ func main() {
 	}
 	mux.Handle("/", http.FileServer(http.FS(subFS)))
 
-	log.Printf("PulseWatch listening on http://localhost%s", *addr)
+	log.Printf("PicoBeacon listening on http://localhost%s", *addr)
 	if err := http.ListenAndServe(*addr, mux); err != nil {
 		log.Fatal(err)
 	}
