@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PulseWatch - Lightweight Uptime Monitor</title>
+  <style>
+    :root {
+      --bg: #0d1117;
+      --card: #161b22;
+      --border: #30363d;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --up: #2ea043;
+      --down: #f85149;
+      --accent: #58a6ff;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 24px;
+    }
+    .container { max-width: 960px; margin: 0 auto; }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 24px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-size: 1.35rem; font-weight: 700; }
+    .dot-pulse { width: 12px; height: 12px; border-radius: 50%; background: var(--up); box-shadow: 0 0 8px var(--up); }
+    .tabs { display: flex; gap: 8px; }
+    .tab-btn {
+      background: var(--card);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 8px 14px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.9rem;
+    }
+    .tab-btn.active { color: var(--text); border-color: var(--accent); background: rgba(88,166,255,0.1); }
+    .banner {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 18px 22px;
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-weight: 600;
+    }
+    .banner.all-up { border-left: 4px solid var(--up); }
+    .banner.has-down { border-left: 4px solid var(--down); }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 18px;
+      margin-bottom: 14px;
+    }
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    input[type="text"], input[type="url"], input[type="number"] {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 9px 12px;
+      border-radius: 6px;
+      font-size: 0.9rem;
+    }
+    .form-actions { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+    label.checkbox { display: flex; align-items: center; gap: 6px; font-size: 0.9rem; color: var(--muted); cursor: pointer; }
+    button.primary {
+      background: var(--up);
+      color: #fff;
+      border: none;
+      padding: 9px 18px;
+      border-radius: 6px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.danger {
+      background: transparent;
+      color: var(--down);
+      border: 1px solid var(--border);
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+    .mon-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; gap: 10px; }
+    .mon-title { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 1.05rem; }
+    .badge {
+      font-size: 0.75rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+    .badge.up { background: rgba(46,160,67,0.18); color: #3fb950; }
+    .badge.down { background: rgba(248,81,73,0.18); color: #ff7b72; }
+    .mon-meta { font-size: 0.85rem; color: var(--muted); display: flex; gap: 14px; align-items: center; }
+    .bars { display: flex; gap: 3px; height: 26px; align-items: center; margin-top: 8px; }
+    .bar {
+      flex: 1;
+      height: 100%;
+      border-radius: 3px;
+      background: #21262d;
+      min-width: 4px;
+    }
+    .bar.up { background: var(--up); }
+    .bar.down { background: var(--down); }
+    .empty { text-align: center; color: var(--muted); padding: 40px 0; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <span class="dot-pulse"></span>
+        <span>PulseWatch</span>
+      </div>
+      <div class="tabs">
+        <button class="tab-btn active" id="tab-dashboard" onclick="switchMode('dashboard')">Dashboard</button>
+        <button class="tab-btn" id="tab-status" onclick="switchMode('status')">Public Status</button>
+      </div>
+    </header>
+
+    <div id="status-banner" class="banner all-up">All systems operational</div>
+
+    <div id="add-card" class="card">
+      <form id="add-form">
+        <div class="form-grid">
+          <input type="text" id="name" placeholder="Name (e.g. My Blog)" required />
+          <input type="url" id="url" placeholder="https://example.com" required />
+          <input type="number" id="interval" value="30" min="10" placeholder="Interval (sec)" />
+          <input type="url" id="webhook" placeholder="Discord/Slack Webhook (optional)" />
+        </div>
+        <div class="form-actions">
+          <label class="checkbox">
+            <input type="checkbox" id="public" checked />
+            Show on Public Status Page
+          </label>
+          <button type="submit" class="primary">+ Add Monitor</button>
+        </div>
+      </form>
+    </div>
+
+    <div id="monitors-list"></div>
+  </div>
+
+  <script>
+    let mode = 'dashboard';
+
+    function switchMode(next) {
+      mode = next;
+      document.getElementById('tab-dashboard').classList.toggle('active', mode === 'dashboard');
+      document.getElementById('tab-status').classList.toggle('active', mode === 'status');
+      document.getElementById('add-card').style.display = mode === 'dashboard' ? 'block' : 'none';
+      loadMonitors();
+    }
+
+    async function loadMonitors() {
+      const q = mode === 'status' ? '?public=true' : '';
+      const res = await fetch('/api/monitors' + q);
+      const list = await res.json();
+      renderMonitors(list || []);
+    }
+
+    function renderMonitors(list) {
+      const container = document.getElementById('monitors-list');
+      const banner = document.getElementById('status-banner');
+
+      if (list.length === 0) {
+        banner.className = 'banner all-up';
+        banner.textContent = 'No monitors configured yet';
+        container.innerHTML = '<div class="empty">Add your first monitor above to start tracking uptime.</div>';
+        return;
+      }
+
+      const anyDown = list.some(m => m.heartbeats && m.heartbeats.length > 0 && !m.up);
+      banner.className = 'banner ' + (anyDown ? 'has-down' : 'all-up');
+      banner.textContent = anyDown ? 'Some systems are experiencing issues' : 'All systems operational';
+
+      container.innerHTML = list.map(m => {
+        const hbs = m.heartbeats || [];
+        const isUp = hbs.length === 0 ? true : m.up;
+        const bars = Array.from({ length: 40 }, (_, i) => {
+          const idx = hbs.length - 40 + i;
+          if (idx < 0) return '<div class="bar"></div>';
+          const hb = hbs[idx];
+          const title = `${new Date(hb.timestamp).toLocaleTimeString()} - ${hb.up ? 'UP' : 'DOWN'} (${hb.latency_ms}ms)`;
+          return `<div class="bar ${hb.up ? 'up' : 'down'}" title="${title}"></div>`;
+        }).join('');
+
+        const delBtn = mode === 'dashboard'
+          ? `<button class="danger" onclick="deleteMonitor('${m.id}')">Delete</button>`
+          : '';
+
+        return `
+          <div class="card">
+            <div class="mon-header">
+              <div class="mon-title">
+                <span class="badge ${isUp ? 'up' : 'down'}">${isUp ? 'UP' : 'DOWN'}</span>
+                <span>${escapeHtml(m.name)}</span>
+              </div>
+              <div class="mon-meta">
+                <span>${m.uptime_percent ? m.uptime_percent.toFixed(1) : '100.0'}% uptime</span>
+                <span>${m.last_latency_ms || 0} ms</span>
+                ${delBtn}
+              </div>
+            </div>
+            <div class="bars">${bars}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function deleteMonitor(id) {
+      await fetch('/api/monitors/' + id, { method: 'DELETE' });
+      loadMonitors();
+    }
+
+    document.getElementById('add-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const payload = {
+        name: document.getElementById('name').value,
+        url: document.getElementById('url').value,
+        interval_sec: parseInt(document.getElementById('interval').value, 10) || 30,
+        webhook_url: document.getElementById('webhook').value,
+        public: document.getElementById('public').checked
+      };
+      await fetch('/api/monitors', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      e.target.reset();
+      document.getElementById('interval').value = '30';
+      document.getElementById('public').checked = true;
+      loadMonitors();
+    });
+
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, s => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]));
+    }
+
+    loadMonitors();
+    setInterval(loadMonitors, 5000);
+  </script>
+</body>
+</html>
