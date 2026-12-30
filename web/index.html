@@ -3,278 +3,106 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PicoBeacon - Lightweight Uptime Monitor</title>
+  <title>PicoBeacon - Uptime Monitor</title>
   <link rel="icon" type="image/png" href="/icon.png" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/core@latest/dist/css/tabler.min.css" />
   <style>
-    :root {
-      --bg: #0d1117;
-      --sidebar: #11161d;
-      --card: #161b22;
-      --hover: #1f2630;
-      --border: #30363d;
-      --text: #e6edf3;
-      --muted: #8b949e;
-      --up: #2ea043;
-      --down: #f85149;
-      --accent: #58a6ff;
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      line-height: 1.5;
-      min-height: 100vh;
-      display: flex;
-      flex-direction: column;
-    }
-    header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 14px 24px;
-      background: var(--sidebar);
-      border-bottom: 1px solid var(--border);
-    }
-    .brand { display: flex; align-items: center; gap: 10px; font-size: 1.2rem; font-weight: 700; }
-    .tabs { display: flex; gap: 8px; }
-    .tab-btn {
-      background: var(--card);
-      color: var(--muted);
-      border: 1px solid var(--border);
-      padding: 6px 12px;
-      border-radius: 6px;
-      cursor: pointer;
-      font-size: 0.85rem;
-    }
-    .tab-btn.active { color: var(--text); border-color: var(--accent); background: rgba(88,166,255,0.1); }
-
-    /* 2-Pane Dashboard Layout */
-    .layout {
-      display: flex;
-      flex: 1;
-      min-height: calc(100vh - 57px);
-    }
-    .sidebar {
-      width: 300px;
-      background: var(--sidebar);
-      border-right: 1px solid var(--border);
-      display: flex;
-      flex-direction: column;
-      padding: 16px;
-      gap: 12px;
-    }
-    .sidebar-top { display: flex; gap: 8px; }
-    .search-input {
-      flex: 1;
-      background: var(--bg);
-      border: 1px solid var(--border);
-      color: var(--text);
-      padding: 8px 10px;
-      border-radius: 6px;
-      font-size: 0.85rem;
-    }
-    .btn-add-toggle {
-      background: var(--up);
-      color: #fff;
-      border: none;
-      padding: 8px 12px;
-      border-radius: 6px;
-      font-weight: 600;
-      cursor: pointer;
-      font-size: 0.85rem;
-      white-space: nowrap;
-    }
-    .sidebar-list {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-      overflow-y: auto;
-    }
-    .sidebar-item {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 10px 12px;
-      border-radius: 8px;
-      cursor: pointer;
-      border: 1px solid transparent;
-    }
-    .sidebar-item:hover { background: var(--hover); }
-    .sidebar-item.selected { background: var(--card); border-color: var(--border); }
-    .sidebar-item-left { display: flex; align-items: center; gap: 10px; overflow: hidden; }
-    .dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
-    .dot.up { background: var(--up); box-shadow: 0 0 6px var(--up); }
-    .dot.down { background: var(--down); box-shadow: 0 0 6px var(--down); }
-    .dot.paused { background: var(--muted); }
-    .item-name { font-size: 0.9rem; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .item-uptime { font-size: 0.8rem; color: var(--muted); }
-
-    .main {
-      flex: 1;
-      padding: 24px;
-      overflow-y: auto;
-      max-width: 1100px;
-    }
-    .stats-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-      gap: 12px;
-      margin-bottom: 20px;
-    }
-    .stat-card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 14px 18px;
-    }
-    .stat-label { font-size: 0.8rem; color: var(--muted); margin-bottom: 4px; }
-    .stat-value { font-size: 1.5rem; font-weight: 700; }
-    .stat-value.up { color: #3fb950; }
-    .stat-value.down { color: #ff7b72; }
-
-    .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 20px;
-      margin-bottom: 16px;
-    }
-    .form-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-      gap: 10px;
-      margin-bottom: 12px;
-    }
-    input[type="text"], input[type="url"], input[type="number"], select {
-      width: 100%;
-      background: var(--bg);
-      border: 1px solid var(--border);
-      color: var(--text);
-      padding: 9px 12px;
-      border-radius: 6px;
-      font-size: 0.9rem;
-    }
-    .form-actions { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
-    label.checkbox { display: flex; align-items: center; gap: 6px; font-size: 0.9rem; color: var(--muted); cursor: pointer; }
-    button.primary {
-      background: var(--up);
-      color: #fff;
-      border: none;
-      padding: 8px 16px;
-      border-radius: 6px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    button.secondary {
-      background: transparent;
-      color: var(--muted);
-      border: 1px solid var(--border);
-      padding: 5px 12px;
-      border-radius: 6px;
-      font-size: 0.85rem;
-      cursor: pointer;
-    }
-    button.danger {
-      background: transparent;
-      color: var(--down);
-      border: 1px solid var(--border);
-      padding: 5px 12px;
-      border-radius: 6px;
-      font-size: 0.85rem;
-      cursor: pointer;
-    }
-    .detail-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; }
-    .detail-title { font-size: 1.4rem; font-weight: 700; display: flex; align-items: center; gap: 10px; }
-    .detail-url { font-size: 0.9rem; color: var(--accent); margin-top: 4px; word-break: break-all; }
-    .detail-actions { display: flex; gap: 8px; }
-    .badge { font-size: 0.75rem; padding: 3px 9px; border-radius: 999px; font-weight: 600; }
-    .badge.up { background: rgba(46,160,67,0.18); color: #3fb950; }
-    .badge.down { background: rgba(248,81,73,0.18); color: #ff7b72; }
-    .badge.paused { background: rgba(139,148,158,0.18); color: var(--muted); }
-    .badge.ssl { background: rgba(88,166,255,0.15); color: var(--accent); }
-    .bars { display: flex; gap: 3px; height: 32px; align-items: center; margin-top: 12px; }
-    .bar { flex: 1; height: 100%; border-radius: 3px; background: #21262d; min-width: 4px; }
-    .bar.up { background: var(--up); }
-    .bar.down { background: var(--down); }
-    .empty { text-align: center; color: var(--muted); padding: 48px 0; }
-
-    /* Public Status Mode */
-    .public-container { max-width: 900px; margin: 24px auto; padding: 0 20px; width: 100%; }
-    .banner {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 18px 22px;
-      margin-bottom: 20px;
-      font-weight: 600;
-    }
-    .banner.all-up { border-left: 4px solid var(--up); }
-    .banner.has-down { border-left: 4px solid var(--down); }
-
-    @media (max-width: 768px) {
-      .layout { flex-direction: column; }
-      .sidebar { width: 100%; border-right: none; border-bottom: 1px solid var(--border); }
-    }
+    .bars { display: flex; gap: 3px; height: 28px; align-items: center; }
+    .bar { flex: 1; height: 100%; border-radius: 3px; background: var(--tblr-border-color); min-width: 4px; }
+    .bar.up { background: var(--tblr-success); }
+    .bar.down { background: var(--tblr-danger); }
   </style>
 </head>
-<body>
-  <header>
-    <div class="brand">
-      <img src="/icon.png" alt="PicoBeacon" style="width:26px;height:26px;border-radius:6px;" />
-      <span>PicoBeacon</span>
-    </div>
-    <div class="tabs">
-      <button class="tab-btn active" id="tab-dashboard" onclick="switchMode('dashboard')">Dashboard</button>
-      <button class="tab-btn" id="tab-status" onclick="switchMode('status')">Public Status</button>
-      <button class="tab-btn" id="lang-toggle" onclick="toggleLang()">JA</button>
-    </div>
-  </header>
-
-  <!-- Dashboard 2-Pane View -->
-  <div id="dashboard-view" class="layout">
-    <aside class="sidebar">
-      <div class="sidebar-top">
-        <input type="text" id="search" class="search-input" placeholder="Search..." oninput="renderDashboard()" />
-        <button class="btn-add-toggle" id="btn-toggle-add" onclick="toggleAddForm()">+ New</button>
+<body data-bs-theme="dark">
+  <div class="page">
+    <header class="navbar navbar-expand-md d-print-none">
+      <div class="container-xl">
+        <a href="#" class="navbar-brand navbar-brand-autodark d-none-navbar-horizontal pe-0 pe-md-3">
+          <img src="/icon.png" width="28" height="28" alt="PicoBeacon" class="rounded me-2" />
+          <span>PicoBeacon</span>
+        </a>
+        <div class="navbar-nav flex-row order-md-last gap-2">
+          <button class="btn btn-outline-primary btn-sm" id="tab-dashboard" onclick="switchMode('dashboard')">Dashboard</button>
+          <button class="btn btn-outline-secondary btn-sm" id="tab-status" onclick="switchMode('status')">Public Status</button>
+          <button class="btn btn-ghost-secondary btn-sm" id="lang-toggle" onclick="toggleLang()">JA</button>
+        </div>
       </div>
-      <div id="sidebar-list" class="sidebar-list"></div>
-    </aside>
+    </header>
 
-    <main class="main">
-      <div id="add-card" class="card" style="display:none;">
-        <form id="add-form">
-          <div class="form-grid">
-            <select id="type" onchange="updateUrlPlaceholder()">
-              <option value="http">HTTP(S)</option>
-              <option value="tcp">TCP Port</option>
-            </select>
-            <input type="text" id="name" placeholder="Name (e.g. My Blog)" required />
-            <input type="text" id="url" placeholder="https://example.com" required />
-            <input type="number" id="interval" value="30" min="10" placeholder="Interval (sec)" />
-            <input type="url" id="webhook" placeholder="Discord/Slack Webhook (optional)" />
+    <div class="page-wrapper">
+      <!-- Dashboard 2-Pane View -->
+      <div id="dashboard-view" class="page-body">
+        <div class="container-xl">
+          <div class="row row-deck row-cards mb-3" id="stats-grid"></div>
+
+          <div class="row g-3">
+            <!-- Left Sidebar -->
+            <div class="col-md-4 col-lg-3">
+              <div class="card">
+                <div class="card-header d-flex gap-2">
+                  <input type="text" id="search" class="form-control form-control-sm" placeholder="Search..." oninput="renderDashboard()" />
+                  <button class="btn btn-success btn-sm text-nowrap" id="btn-toggle-add" onclick="toggleAddForm()">+ New</button>
+                </div>
+                <div class="list-group list-group-flush" id="sidebar-list"></div>
+              </div>
+            </div>
+
+            <!-- Right Main Area -->
+            <div class="col-md-8 col-lg-9">
+              <div id="add-card" class="card mb-3" style="display:none;">
+                <div class="card-header">
+                  <h3 class="card-title" id="add-title">Add Monitor</h3>
+                </div>
+                <div class="card-body">
+                  <form id="add-form">
+                    <div class="row g-2 mb-3">
+                      <div class="col-md-3">
+                        <select id="type" class="form-select" onchange="updateUrlPlaceholder()">
+                          <option value="http">HTTP(S)</option>
+                          <option value="tcp">TCP Port</option>
+                        </select>
+                      </div>
+                      <div class="col-md-4">
+                        <input type="text" id="name" class="form-control" placeholder="Name (e.g. My Blog)" required />
+                      </div>
+                      <div class="col-md-5">
+                        <input type="text" id="url" class="form-control" placeholder="https://example.com" required />
+                      </div>
+                      <div class="col-md-3">
+                        <input type="number" id="interval" class="form-control" value="30" min="10" placeholder="Interval (sec)" />
+                      </div>
+                      <div class="col-md-9">
+                        <input type="url" id="webhook" class="form-control" placeholder="Discord/Slack Webhook (optional)" />
+                      </div>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center">
+                      <label class="form-check m-0">
+                        <input type="checkbox" class="form-check-input" id="public" checked />
+                        <span class="form-check-label" id="label-public">Show on Public Status Page</span>
+                      </label>
+                      <button type="submit" class="btn btn-success" id="btn-add">+ Add Monitor</button>
+                    </div>
+                  </form>
+                </div>
+              </div>
+
+              <div id="detail-area"></div>
+            </div>
           </div>
-          <div class="form-actions">
-            <label class="checkbox">
-              <input type="checkbox" id="public" checked />
-              <span id="label-public">Show on Public Status Page</span>
-            </label>
-            <button type="submit" class="primary" id="btn-add">+ Add Monitor</button>
-          </div>
-        </form>
+        </div>
       </div>
 
-      <div id="stats-grid" class="stats-grid"></div>
-      <div id="detail-area"></div>
-    </main>
+      <!-- Public Status View -->
+      <div id="public-view" class="page-body" style="display:none;">
+        <div class="container-md">
+          <div id="status-banner" class="alert alert-success mb-3" role="alert">All systems operational</div>
+          <div id="public-list" class="d-flex flex-column gap-3"></div>
+        </div>
+      </div>
+    </div>
   </div>
 
-  <!-- Public Status View -->
-  <div id="public-view" class="public-container" style="display:none;">
-    <div id="status-banner" class="banner all-up">All systems operational</div>
-    <div id="public-list"></div>
-  </div>
-
+  <script src="https://cdn.jsdelivr.net/npm/@tabler/core@latest/dist/js/tabler.min.js"></script>
   <script>
     const i18n = {
       en: {
@@ -282,6 +110,7 @@
         publicStatus: 'Public Status',
         search: 'Search...',
         newBtn: '+ New',
+        addTitle: 'Add Monitor',
         allUp: 'All systems operational',
         hasDown: 'Some systems are experiencing issues',
         noMonitors: 'No monitors configured yet',
@@ -291,7 +120,7 @@
         intervalPlaceholder: 'Interval (sec)',
         webhookPlaceholder: 'Discord/Slack Webhook (optional)',
         showPublic: 'Show on Public Status Page',
-        addBtn: '+ Add Monitor',
+        addBtn: 'Add Monitor',
         statUp: 'Up',
         statDown: 'Down',
         statPaused: 'Paused',
@@ -310,6 +139,7 @@
         publicStatus: '公開ステータス',
         search: '検索...',
         newBtn: '+ 新規',
+        addTitle: '監視対象を追加',
         allUp: 'すべてのシステムは正常に稼働しています',
         hasDown: '一部のシステムで障害が発生しています',
         noMonitors: '監視対象がまだ登録されていません',
@@ -319,7 +149,7 @@
         intervalPlaceholder: '監視間隔 (秒)',
         webhookPlaceholder: 'Discord/Slack Webhook (任意)',
         showPublic: '公開ステータスページに表示する',
-        addBtn: '+ 監視を追加',
+        addBtn: '追加する',
         statUp: '正常',
         statDown: '停止',
         statPaused: '停止中',
@@ -348,6 +178,7 @@
       document.getElementById('lang-toggle').textContent = lang === 'en' ? '日本語' : 'EN';
       document.getElementById('search').placeholder = t('search');
       document.getElementById('btn-toggle-add').textContent = t('newBtn');
+      document.getElementById('add-title').textContent = t('addTitle');
       document.getElementById('name').placeholder = t('namePlaceholder');
       updateUrlPlaceholder();
       document.getElementById('interval').placeholder = t('intervalPlaceholder');
@@ -375,9 +206,9 @@
 
     function switchMode(next) {
       mode = next;
-      document.getElementById('tab-dashboard').classList.toggle('active', mode === 'dashboard');
-      document.getElementById('tab-status').classList.toggle('active', mode === 'status');
-      document.getElementById('dashboard-view').style.display = mode === 'dashboard' ? 'flex' : 'none';
+      document.getElementById('tab-dashboard').className = mode === 'dashboard' ? 'btn btn-primary btn-sm' : 'btn btn-outline-secondary btn-sm';
+      document.getElementById('tab-status').className = mode === 'status' ? 'btn btn-primary btn-sm' : 'btn btn-outline-secondary btn-sm';
+      document.getElementById('dashboard-view').style.display = mode === 'dashboard' ? 'block' : 'none';
       document.getElementById('public-view').style.display = mode === 'status' ? 'block' : 'none';
       loadMonitors();
     }
@@ -404,7 +235,6 @@
       const query = document.getElementById('search').value.toLowerCase();
       const filtered = lastList.filter(m => m.name.toLowerCase().includes(query) || m.url.toLowerCase().includes(query));
 
-      // Stats
       const upCount = lastList.filter(m => m.active && (m.heartbeats.length === 0 || m.up)).length;
       const downCount = lastList.filter(m => m.active && m.heartbeats.length > 0 && !m.up).length;
       const pausedCount = lastList.filter(m => !m.active).length;
@@ -413,67 +243,67 @@
         : '100.0';
 
       document.getElementById('stats-grid').innerHTML = `
-        <div class="stat-card"><div class="stat-label">${t('statUp')}</div><div class="stat-value up">${upCount}</div></div>
-        <div class="stat-card"><div class="stat-label">${t('statDown')}</div><div class="stat-value down">${downCount}</div></div>
-        <div class="stat-card"><div class="stat-label">${t('statPaused')}</div><div class="stat-value">${pausedCount}</div></div>
-        <div class="stat-card"><div class="stat-label">${t('statAvgUptime')}</div><div class="stat-value">${avgUptime}%</div></div>
+        <div class="col-sm-6 col-lg-3"><div class="card card-sm"><div class="card-body"><div class="subheader">${t('statUp')}</div><div class="h1 mb-0 text-success">${upCount}</div></div></div></div>
+        <div class="col-sm-6 col-lg-3"><div class="card card-sm"><div class="card-body"><div class="subheader">${t('statDown')}</div><div class="h1 mb-0 text-danger">${downCount}</div></div></div></div>
+        <div class="col-sm-6 col-lg-3"><div class="card card-sm"><div class="card-body"><div class="subheader">${t('statPaused')}</div><div class="h1 mb-0 text-secondary">${pausedCount}</div></div></div></div>
+        <div class="col-sm-6 col-lg-3"><div class="card card-sm"><div class="card-body"><div class="subheader">${t('statAvgUptime')}</div><div class="h1 mb-0">${avgUptime}%</div></div></div></div>
       `;
 
-      // Sidebar
       document.getElementById('sidebar-list').innerHTML = filtered.map(m => {
         const hbs = m.heartbeats || [];
         const isUp = hbs.length === 0 ? true : m.up;
-        const dotClass = !m.active ? 'paused' : (isUp ? 'up' : 'down');
-        const selClass = m.id === selectedId ? 'selected' : '';
+        const dotClass = !m.active ? 'bg-secondary' : (isUp ? 'bg-success' : 'bg-danger');
+        const activeClass = m.id === selectedId ? 'active' : '';
         return `
-          <div class="sidebar-item ${selClass}" onclick="selectMonitor('${m.id}')">
-            <div class="sidebar-item-left">
-              <span class="dot ${dotClass}"></span>
-              <span class="item-name">${escapeHtml(m.name)}</span>
+          <a href="#" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center ${activeClass}" onclick="selectMonitor('${m.id}'); return false;">
+            <div class="d-flex align-items-center gap-2 text-truncate">
+              <span class="badge ${dotClass} badge-dot"></span>
+              <span class="text-truncate">${escapeHtml(m.name)}</span>
             </div>
-            <span class="item-uptime">${m.uptime_percent ? m.uptime_percent.toFixed(1) : '100.0'}%</span>
-          </div>
+            <span class="text-secondary small">${m.uptime_percent ? m.uptime_percent.toFixed(1) : '100.0'}%</span>
+          </a>
         `;
       }).join('');
 
-      // Detail
       const detail = document.getElementById('detail-area');
       const m = lastList.find(x => x.id === selectedId) || lastList[0];
       if (!m) {
-        detail.innerHTML = `<div class="card empty">${t('emptyHint')}</div>`;
+        detail.innerHTML = `<div class="card"><div class="card-body text-center text-secondary py-5">${t('emptyHint')}</div></div>`;
         return;
       }
       selectedId = m.id;
       const hbs = m.heartbeats || [];
       const isUp = hbs.length === 0 ? true : m.up;
       const statusBadge = !m.active
-        ? `<span class="badge paused">${t('paused')}</span>`
-        : `<span class="badge ${isUp ? 'up' : 'down'}">${isUp ? t('up') : t('down')}</span>`;
+        ? `<span class="badge bg-secondary-lt">${t('paused')}</span>`
+        : `<span class="badge ${isUp ? 'bg-success-lt' : 'bg-danger-lt'}">${isUp ? t('up') : t('down')}</span>`;
       const sslBadge = m.ssl_days_left !== undefined && m.ssl_days_left !== null
-        ? `<span class="badge ssl">SSL ${m.ssl_days_left}d</span>`
+        ? `<span class="badge bg-blue-lt">SSL ${m.ssl_days_left}d</span>`
         : '';
 
       detail.innerHTML = `
         <div class="card">
-          <div class="detail-header">
+          <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
             <div>
-              <div class="detail-title">
+              <div class="d-flex align-items-center gap-2">
                 ${statusBadge}
-                <span>${escapeHtml(m.name)}</span>
+                <h3 class="card-title mb-0">${escapeHtml(m.name)}</h3>
                 ${sslBadge}
               </div>
-              <div class="detail-url">${escapeHtml(m.type ? m.type.toUpperCase() : 'HTTP')} • ${escapeHtml(m.url)}</div>
+              <div class="text-secondary small mt-1">${escapeHtml(m.type ? m.type.toUpperCase() : 'HTTP')} • ${escapeHtml(m.url)}</div>
             </div>
-            <div class="detail-actions">
-              <button class="secondary" onclick="toggleMonitor('${m.id}')">${m.active ? t('pause') : t('resume')}</button>
-              <button class="danger" onclick="deleteMonitor('${m.id}')">${t('delete')}</button>
+            <div class="btn-list">
+              <button class="btn btn-outline-secondary btn-sm" onclick="toggleMonitor('${m.id}')">${m.active ? t('pause') : t('resume')}</button>
+              <button class="btn btn-outline-danger btn-sm" onclick="deleteMonitor('${m.id}')">${t('delete')}</button>
             </div>
           </div>
-          <div style="display:flex;gap:24px;color:var(--muted);font-size:0.9rem;">
-            <span>${t('uptime')}: <strong style="color:var(--text)">${m.uptime_percent ? m.uptime_percent.toFixed(1) : '100.0'}%</strong></span>
-            <span>${t('latency')}: <strong style="color:var(--text)">${m.last_latency_ms || 0} ms</strong></span>
+          <div class="card-body">
+            <div class="d-flex gap-4 mb-3 text-secondary small">
+              <span>${t('uptime')}: <strong class="text-body">${m.uptime_percent ? m.uptime_percent.toFixed(1) : '100.0'}%</strong></span>
+              <span>${t('latency')}: <strong class="text-body">${m.last_latency_ms || 0} ms</strong></span>
+            </div>
+            <div class="bars">${buildBars(hbs)}</div>
           </div>
-          <div class="bars">${buildBars(hbs)}</div>
         </div>
       `;
     }
@@ -482,33 +312,35 @@
       const container = document.getElementById('public-list');
       const banner = document.getElementById('status-banner');
       if (lastList.length === 0) {
-        banner.className = 'banner all-up';
+        banner.className = 'alert alert-info mb-3';
         banner.textContent = t('noMonitors');
-        container.innerHTML = `<div class="empty">${t('emptyHint')}</div>`;
+        container.innerHTML = `<div class="card"><div class="card-body text-center text-secondary py-5">${t('emptyHint')}</div></div>`;
         return;
       }
       const anyDown = lastList.some(m => m.active && m.heartbeats && m.heartbeats.length > 0 && !m.up);
-      banner.className = 'banner ' + (anyDown ? 'has-down' : 'all-up');
+      banner.className = anyDown ? 'alert alert-danger mb-3' : 'alert alert-success mb-3';
       banner.textContent = anyDown ? t('hasDown') : t('allUp');
 
       container.innerHTML = lastList.map(m => {
         const hbs = m.heartbeats || [];
         const isUp = hbs.length === 0 ? true : m.up;
         const badge = !m.active
-          ? `<span class="badge paused">${t('paused')}</span>`
-          : `<span class="badge ${isUp ? 'up' : 'down'}">${isUp ? t('up') : t('down')}</span>`;
+          ? `<span class="badge bg-secondary-lt">${t('paused')}</span>`
+          : `<span class="badge ${isUp ? 'bg-success-lt' : 'bg-danger-lt'}">${isUp ? t('up') : t('down')}</span>`;
         return `
           <div class="card">
-            <div style="display:flex;justify-content:space-between;align-items:center;">
-              <div style="display:flex;align-items:center;gap:10px;font-weight:600;">
-                ${badge}
-                <span>${escapeHtml(m.name)}</span>
+            <div class="card-body">
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <div class="d-flex align-items-center gap-2 fw-bold">
+                  ${badge}
+                  <span>${escapeHtml(m.name)}</span>
+                </div>
+                <div class="text-secondary small">
+                  ${m.uptime_percent ? m.uptime_percent.toFixed(1) : '100.0'}% • ${m.last_latency_ms || 0} ms
+                </div>
               </div>
-              <div style="font-size:0.85rem;color:var(--muted);">
-                ${m.uptime_percent ? m.uptime_percent.toFixed(1) : '100.0'}% • ${m.last_latency_ms || 0} ms
-              </div>
+              <div class="bars">${buildBars(hbs)}</div>
             </div>
-            <div class="bars">${buildBars(hbs)}</div>
           </div>
         `;
       }).join('');
