@@ -40,6 +40,7 @@ func main() {
 		case http.MethodPost:
 			var req struct {
 				Name        string `json:"name"`
+				Type        string `json:"type"`
 				URL         string `json:"url"`
 				IntervalSec int    `json:"interval_sec"`
 				WebhookURL  string `json:"webhook_url"`
@@ -53,15 +54,15 @@ func main() {
 				http.Error(w, "name and url are required", http.StatusBadRequest)
 				return
 			}
-			m, err := store.Add(req.Name, req.URL, req.IntervalSec, req.WebhookURL, req.Public)
+			m, err := store.Add(req.Name, req.Type, req.URL, req.IntervalSec, req.WebhookURL, req.Public)
 			if err != nil {
 				http.Error(w, err.Error(), http.StatusInternalServerError)
 				return
 			}
 			// Run immediate first check
 			go func(mon *monitor.Monitor) {
-				hb := monitor.CheckHTTP(mon.URL)
-				store.RecordHeartbeat(mon.ID, hb)
+				hb, sslDays := monitor.CheckMonitor(mon.Type, mon.URL)
+				store.RecordHeartbeat(mon.ID, hb, sslDays)
 			}(m)
 			writeJSON(w, http.StatusCreated, m)
 		default:
@@ -70,13 +71,23 @@ func main() {
 	})
 
 	mux.HandleFunc("/api/monitors/", func(w http.ResponseWriter, r *http.Request) {
-		id := strings.TrimPrefix(r.URL.Path, "/api/monitors/")
-		if id == "" {
+		path := strings.TrimPrefix(r.URL.Path, "/api/monitors/")
+		if path == "" {
 			http.Error(w, "missing id", http.StatusBadRequest)
 			return
 		}
+		if strings.HasSuffix(path, "/toggle") && r.Method == http.MethodPost {
+			id := strings.TrimSuffix(path, "/toggle")
+			m, err := store.ToggleActive(id)
+			if err != nil {
+				http.Error(w, "not found", http.StatusNotFound)
+				return
+			}
+			writeJSON(w, http.StatusOK, m)
+			return
+		}
 		if r.Method == http.MethodDelete {
-			if err := store.Delete(id); err != nil {
+			if err := store.Delete(path); err != nil {
 				http.Error(w, "not found", http.StatusNotFound)
 				return
 			}
@@ -84,6 +95,27 @@ func main() {
 			return
 		}
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+	})
+
+	// Simple error alert webhook receiver
+	mux.HandleFunc("/api/alert", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost {
+			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+			return
+		}
+		var req struct {
+			Name       string `json:"name"`
+			Message    string `json:"message"`
+			WebhookURL string `json:"webhook_url"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+			http.Error(w, "invalid json", http.StatusBadRequest)
+			return
+		}
+		if req.WebhookURL != "" {
+			go monitor.SendWebhook(req.WebhookURL, req.Name, "app-alert", false, req.Message)
+		}
+		writeJSON(w, http.StatusAccepted, map[string]string{"status": "accepted"})
 	})
 
 	// Static Web UI
@@ -112,8 +144,8 @@ func runScheduler(store *monitor.Store) {
 			due := m.LastCheckedAt == nil || now.Sub(*m.LastCheckedAt) >= time.Duration(m.IntervalSec)*time.Second
 			if due {
 				go func(mon *monitor.Monitor) {
-					hb := monitor.CheckHTTP(mon.URL)
-					changed, webhook, name, targetURL := store.RecordHeartbeat(mon.ID, hb)
+					hb, sslDays := monitor.CheckMonitor(mon.Type, mon.URL)
+					changed, webhook, name, targetURL := store.RecordHeartbeat(mon.ID, hb, sslDays)
 					if changed {
 						monitor.SendWebhook(webhook, name, targetURL, hb.Up, hb.Message)
 					}

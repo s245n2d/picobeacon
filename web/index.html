@@ -72,7 +72,7 @@
       gap: 10px;
       margin-bottom: 12px;
     }
-    input[type="text"], input[type="url"], input[type="number"] {
+    input[type="text"], input[type="url"], input[type="number"], select {
       width: 100%;
       background: var(--bg);
       border: 1px solid var(--border);
@@ -111,6 +111,17 @@
     }
     .badge.up { background: rgba(46,160,67,0.18); color: #3fb950; }
     .badge.down { background: rgba(248,81,73,0.18); color: #ff7b72; }
+    .badge.paused { background: rgba(139,148,158,0.18); color: var(--muted); }
+    .badge.ssl { background: rgba(88,166,255,0.15); color: var(--accent); }
+    button.secondary {
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
     .mon-meta { font-size: 0.85rem; color: var(--muted); display: flex; gap: 14px; align-items: center; }
     .bars { display: flex; gap: 3px; height: 26px; align-items: center; margin-top: 8px; }
     .bar {
@@ -144,8 +155,12 @@
     <div id="add-card" class="card">
       <form id="add-form">
         <div class="form-grid">
+          <select id="type" onchange="updateUrlPlaceholder()">
+            <option value="http">HTTP(S)</option>
+            <option value="tcp">TCP Port</option>
+          </select>
           <input type="text" id="name" placeholder="Name (e.g. My Blog)" required />
-          <input type="url" id="url" placeholder="https://example.com" required />
+          <input type="text" id="url" placeholder="https://example.com" required />
           <input type="number" id="interval" value="30" min="10" placeholder="Interval (sec)" />
           <input type="url" id="webhook" placeholder="Discord/Slack Webhook (optional)" />
         </div>
@@ -179,6 +194,9 @@
         addBtn: '+ Add Monitor',
         uptime: 'uptime',
         delete: 'Delete',
+        pause: 'Pause',
+        resume: 'Resume',
+        paused: 'PAUSED',
         up: 'UP',
         down: 'DOWN'
       },
@@ -197,6 +215,9 @@
         addBtn: '+ 監視を追加',
         uptime: '稼働率',
         delete: '削除',
+        pause: '一時停止',
+        resume: '再開',
+        paused: '停止中',
         up: '正常',
         down: '停止'
       }
@@ -227,6 +248,11 @@
       localStorage.setItem('pw_lang', lang);
       applyLang();
       renderMonitors(lastList);
+    }
+
+    function updateUrlPlaceholder() {
+      const type = document.getElementById('type').value;
+      document.getElementById('url').placeholder = type === 'tcp' ? 'example.com:5432' : t('urlPlaceholder');
     }
 
     function switchMode(next) {
@@ -271,27 +297,42 @@
           return `<div class="bar ${hb.up ? 'up' : 'down'}" title="${title}"></div>`;
         }).join('');
 
-        const delBtn = mode === 'dashboard'
-          ? `<button class="danger" onclick="deleteMonitor('${m.id}')">${t('delete')}</button>`
+        const statusBadge = !m.active
+          ? `<span class="badge paused">${t('paused')}</span>`
+          : `<span class="badge ${isUp ? 'up' : 'down'}">${isUp ? t('up') : t('down')}</span>`;
+
+        const sslBadge = m.ssl_days_left !== undefined && m.ssl_days_left !== null
+          ? `<span class="badge ssl">SSL ${m.ssl_days_left}d</span>`
+          : '';
+
+        const actionBtns = mode === 'dashboard'
+          ? `<button class="secondary" onclick="toggleMonitor('${m.id}')">${m.active ? t('pause') : t('resume')}</button>
+             <button class="danger" onclick="deleteMonitor('${m.id}')">${t('delete')}</button>`
           : '';
 
         return `
           <div class="card">
             <div class="mon-header">
               <div class="mon-title">
-                <span class="badge ${isUp ? 'up' : 'down'}">${isUp ? t('up') : t('down')}</span>
+                ${statusBadge}
                 <span>${escapeHtml(m.name)}</span>
+                ${sslBadge}
               </div>
               <div class="mon-meta">
                 <span>${m.uptime_percent ? m.uptime_percent.toFixed(1) : '100.0'}% ${t('uptime')}</span>
                 <span>${m.last_latency_ms || 0} ms</span>
-                ${delBtn}
+                ${actionBtns}
               </div>
             </div>
             <div class="bars">${bars}</div>
           </div>
         `;
       }).join('');
+    }
+
+    async function toggleMonitor(id) {
+      await fetch('/api/monitors/' + id + '/toggle', { method: 'POST' });
+      loadMonitors();
     }
 
     async function deleteMonitor(id) {
@@ -302,6 +343,7 @@
     document.getElementById('add-form').addEventListener('submit', async (e) => {
       e.preventDefault();
       const payload = {
+        type: document.getElementById('type').value,
         name: document.getElementById('name').value,
         url: document.getElementById('url').value,
         interval_sec: parseInt(document.getElementById('interval').value, 10) || 30,

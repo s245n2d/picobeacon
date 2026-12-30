@@ -4,9 +4,11 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"net"
 	"net/http"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 	"time"
 )
@@ -24,12 +26,14 @@ type Heartbeat struct {
 type Monitor struct {
 	ID             string      `json:"id"`
 	Name           string      `json:"name"`
+	Type           string      `json:"type"` // "http" or "tcp"
 	URL            string      `json:"url"`
 	IntervalSec    int         `json:"interval_sec"`
 	WebhookURL     string      `json:"webhook_url,omitempty"`
 	Active         bool        `json:"active"`
 	Public         bool        `json:"public"`
 	Up             bool        `json:"up"`
+	SSLDaysLeft    *int        `json:"ssl_days_left,omitempty"`
 	LastCheckedAt  *time.Time  `json:"last_checked_at,omitempty"`
 	LastLatencyMs  int64       `json:"last_latency_ms"`
 	UptimePercent  float64     `json:"uptime_percent"`
@@ -104,14 +108,18 @@ func (s *Store) List(publicOnly bool) []*Monitor {
 	return res
 }
 
-func (s *Store) Add(name, url string, intervalSec int, webhookURL string, public bool) (*Monitor, error) {
+func (s *Store) Add(name, monType, url string, intervalSec int, webhookURL string, public bool) (*Monitor, error) {
 	if intervalSec < 10 {
 		intervalSec = 10
+	}
+	if monType != "tcp" {
+		monType = "http"
 	}
 	id := fmt.Sprintf("mon_%d", time.Now().UnixNano())
 	m := &Monitor{
 		ID:          id,
 		Name:        name,
+		Type:        monType,
 		URL:         url,
 		IntervalSec: intervalSec,
 		WebhookURL:  webhookURL,
@@ -145,7 +153,20 @@ func (s *Store) Delete(id string) error {
 	return s.saveLocked()
 }
 
-func (s *Store) RecordHeartbeat(id string, hb Heartbeat) (stateChanged bool, webhookURL string, monName string, monURL string) {
+func (s *Store) ToggleActive(id string) (*Monitor, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	m, ok := s.monitors[id]
+	if !ok {
+		return nil, os.ErrNotExist
+	}
+	m.Active = !m.Active
+	err := s.saveLocked()
+	copyM := *m
+	return &copyM, err
+}
+
+func (s *Store) RecordHeartbeat(id string, hb Heartbeat, sslDays *int) (stateChanged bool, webhookURL string, monName string, monURL string) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	m, ok := s.monitors[id]
@@ -160,6 +181,7 @@ func (s *Store) RecordHeartbeat(id string, hb Heartbeat) (stateChanged bool, web
 		m.Heartbeats = m.Heartbeats[len(m.Heartbeats)-maxHeartbeats:]
 	}
 	m.Up = hb.Up
+	m.SSLDaysLeft = sslDays
 	now := hb.Timestamp
 	m.LastCheckedAt = &now
 	m.LastLatencyMs = hb.LatencyMs
@@ -179,7 +201,34 @@ func (s *Store) RecordHeartbeat(id string, hb Heartbeat) (stateChanged bool, web
 	return false, "", "", ""
 }
 
-func CheckHTTP(url string) Heartbeat {
+func CheckMonitor(monType, target string) (Heartbeat, *int) {
+	if monType == "tcp" {
+		return checkTCP(target), nil
+	}
+	return checkHTTP(target)
+}
+
+func checkTCP(addr string) Heartbeat {
+	addr = strings.TrimPrefix(addr, "tcp://")
+	start := time.Now()
+	conn, err := net.DialTimeout("tcp", addr, 5*time.Second)
+	latency := time.Since(start).Milliseconds()
+
+	hb := Heartbeat{
+		Timestamp: time.Now(),
+		LatencyMs: latency,
+	}
+	if err != nil {
+		hb.Up = false
+		hb.Message = err.Error()
+		return hb
+	}
+	conn.Close()
+	hb.Up = true
+	return hb
+}
+
+func checkHTTP(url string) (Heartbeat, *int) {
 	client := &http.Client{Timeout: 10 * time.Second}
 	start := time.Now()
 	resp, err := client.Get(url)
@@ -192,16 +241,22 @@ func CheckHTTP(url string) Heartbeat {
 	if err != nil {
 		hb.Up = false
 		hb.Message = err.Error()
-		return hb
+		return hb, nil
 	}
 	defer resp.Body.Close()
+
+	var sslDays *int
+	if resp.TLS != nil && len(resp.TLS.PeerCertificates) > 0 {
+		days := int(time.Until(resp.TLS.PeerCertificates[0].NotAfter).Hours() / 24)
+		sslDays = &days
+	}
 
 	hb.StatusCode = resp.StatusCode
 	hb.Up = resp.StatusCode >= 200 && resp.StatusCode < 400
 	if !hb.Up {
 		hb.Message = fmt.Sprintf("HTTP %d", resp.StatusCode)
 	}
-	return hb
+	return hb, sslDays
 }
 
 func SendWebhook(webhookURL, name, targetURL string, up bool, msg string) {
