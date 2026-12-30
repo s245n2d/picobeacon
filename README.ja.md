@@ -6,10 +6,14 @@
 
 **Go製の軽量・シングルバイナリで動くセルフホスト型 死活監視＆ステータスページ**
 
+[![CI](https://github.com/s245n2d/picobeacon/actions/workflows/ci.yml/badge.svg)](https://github.com/s245n2d/picobeacon/actions/workflows/ci.yml)
 [![Go Version](https://img.shields.io/badge/Go-1.26+-00ADD8?style=flat-square&logo=go&logoColor=white)](https://go.dev/)
+[![Release](https://img.shields.io/github/v/release/s245n2d/picobeacon?style=flat-square)](https://github.com/s245n2d/picobeacon/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square)](LICENSE)
 [![Docker](https://img.shields.io/badge/Docker-Ready-2496ED?style=flat-square&logo=docker&logoColor=white)](Dockerfile)
 [![Zero Dependencies](https://img.shields.io/badge/Dependencies-Zero-2ea043?style=flat-square)](#特徴)
+[![Last Commit](https://img.shields.io/github/last-commit/s245n2d/picobeacon?style=flat-square)](https://github.com/s245n2d/picobeacon/commits)
+[![GitHub Stars](https://img.shields.io/github/stars/s245n2d/picobeacon?style=flat-square)](https://github.com/s245n2d/picobeacon/stargazers)
 
 [English](README.md) | [日本語](README.ja.md)
 
