@@ -3,106 +3,291 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PicoBeacon - Uptime Monitor</title>
+  <title>PicoBeacon</title>
   <link rel="icon" type="image/png" href="/icon.png" />
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/core@latest/dist/css/tabler.min.css" />
   <style>
+    :root {
+      --bg: #09090b;
+      --panel: #111113;
+      --surface: #18181b;
+      --border: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.14);
+      --text: #fafafa;
+      --muted: #a1a1aa;
+      --up: #10b981;
+      --down: #ef4444;
+      --accent: #3b82f6;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      -webkit-font-smoothing: antialiased;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 24px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(9, 9, 11, 0.85);
+      backdrop-filter: blur(8px);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-size: 0.95rem; font-weight: 600; letter-spacing: -0.01em; }
+    .nav-actions { display: flex; align-items: center; gap: 6px; }
+    .nav-btn {
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid transparent;
+      padding: 6px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.82rem;
+      font-weight: 500;
+      transition: all 0.15s ease;
+    }
+    .nav-btn:hover { color: var(--text); background: var(--surface); }
+    .nav-btn.active { color: var(--text); background: var(--surface); border-color: var(--border-strong); }
+
+    /* 2-Pane Layout */
+    .layout { display: flex; flex: 1; min-height: calc(100vh - 53px); }
+    .sidebar {
+      width: 290px;
+      border-right: 1px solid var(--border);
+      background: var(--panel);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .sidebar-top { display: flex; gap: 8px; }
+    .input-sm {
+      flex: 1;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 7px 10px;
+      border-radius: 6px;
+      font-size: 0.82rem;
+      outline: none;
+    }
+    .input-sm:focus { border-color: var(--border-strong); }
+    .btn-new {
+      background: var(--text);
+      color: var(--bg);
+      border: none;
+      padding: 7px 12px;
+      border-radius: 6px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn-new:hover { opacity: 0.9; }
+    .sidebar-list { display: flex; flex-direction: column; gap: 2px; overflow-y: auto; }
+    .sidebar-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 9px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: background 0.12s ease;
+    }
+    .sidebar-item:hover { background: var(--surface); }
+    .sidebar-item.selected { background: var(--surface); border-color: var(--border); }
+    .item-left { display: flex; align-items: center; gap: 9px; overflow: hidden; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+    .dot.up { background: var(--up); }
+    .dot.down { background: var(--down); }
+    .dot.paused { background: var(--muted); }
+    .item-name { font-size: 0.85rem; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .item-uptime { font-size: 0.78rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+    .main { flex: 1; padding: 28px 32px; max-width: 1040px; }
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+    .stat-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px 18px;
+    }
+    .stat-label { font-size: 0.75rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 6px; }
+    .stat-value { font-size: 1.5rem; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+    .stat-value.up { color: var(--up); }
+    .stat-value.down { color: var(--down); }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 20px 22px;
+      margin-bottom: 16px;
+    }
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    input[type="text"], input[type="url"], input[type="number"], select {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 8px 11px;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      outline: none;
+    }
+    input:focus, select:focus { border-color: var(--border-strong); }
+    .form-actions { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+    label.checkbox { display: flex; align-items: center; gap: 7px; font-size: 0.83rem; color: var(--muted); cursor: pointer; }
+    button.primary {
+      background: var(--up);
+      color: #052e16;
+      border: none;
+      padding: 8px 16px;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.ghost {
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 5px 11px;
+      border-radius: 6px;
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+    button.ghost:hover { color: var(--text); border-color: var(--border-strong); }
+    button.ghost-danger {
+      background: transparent;
+      color: var(--down);
+      border: 1px solid var(--border);
+      padding: 5px 11px;
+      border-radius: 6px;
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+    button.ghost-danger:hover { border-color: rgba(239, 68, 68, 0.4); background: rgba(239, 68, 68, 0.08); }
+
+    .detail-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 18px; flex-wrap: wrap; }
+    .detail-title { font-size: 1.25rem; font-weight: 600; display: flex; align-items: center; gap: 10px; letter-spacing: -0.01em; }
+    .detail-url { font-size: 0.82rem; color: var(--muted); margin-top: 4px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .detail-actions { display: flex; gap: 8px; }
+    .pill { font-size: 0.72rem; padding: 2px 8px; border-radius: 999px; font-weight: 600; letter-spacing: 0.02em; }
+    .pill.up { background: rgba(16, 185, 129, 0.14); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.25); }
+    .pill.down { background: rgba(239, 68, 68, 0.14); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.25); }
+    .pill.paused { background: rgba(161, 161, 170, 0.12); color: var(--muted); border: 1px solid var(--border); }
+    .pill.ssl { background: rgba(59, 130, 246, 0.12); color: #60a5fa; border: 1px solid rgba(59, 130, 246, 0.25); }
+
+    .meta-row { display: flex; gap: 24px; font-size: 0.85rem; color: var(--muted); margin-bottom: 14px; }
+    .meta-row strong { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
+
     .bars { display: flex; gap: 3px; height: 28px; align-items: center; }
-    .bar { flex: 1; height: 100%; border-radius: 3px; background: var(--tblr-border-color); min-width: 4px; }
-    .bar.up { background: var(--tblr-success); }
-    .bar.down { background: var(--tblr-danger); }
+    .bar { flex: 1; height: 100%; border-radius: 2px; background: var(--surface); min-width: 4px; transition: opacity 0.15s; }
+    .bar:hover { opacity: 0.8; }
+    .bar.up { background: var(--up); }
+    .bar.down { background: var(--down); }
+    .empty { text-align: center; color: var(--muted); padding: 48px 0; font-size: 0.9rem; }
+
+    /* Public Status View */
+    .public-container { max-width: 820px; margin: 32px auto; padding: 0 20px; width: 100%; }
+    .banner {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px 20px;
+      margin-bottom: 20px;
+      font-size: 0.92rem;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .banner.all-up { border-left: 3px solid var(--up); }
+    .banner.has-down { border-left: 3px solid var(--down); }
+
+    @media (max-width: 768px) {
+      .layout { flex-direction: column; }
+      .sidebar { width: 100%; border-right: none; border-bottom: 1px solid var(--border); }
+      .stats-grid { grid-template-columns: repeat(2, 1fr); }
+      .main { padding: 20px; }
+    }
   </style>
 </head>
-<body data-bs-theme="dark">
-  <div class="page">
-    <header class="navbar navbar-expand-md d-print-none">
-      <div class="container-xl">
-        <a href="#" class="navbar-brand navbar-brand-autodark d-none-navbar-horizontal pe-0 pe-md-3">
-          <img src="/icon.png" width="28" height="28" alt="PicoBeacon" class="rounded me-2" />
-          <span>PicoBeacon</span>
-        </a>
-        <div class="navbar-nav flex-row order-md-last gap-2">
-          <button class="btn btn-outline-primary btn-sm" id="tab-dashboard" onclick="switchMode('dashboard')">Dashboard</button>
-          <button class="btn btn-outline-secondary btn-sm" id="tab-status" onclick="switchMode('status')">Public Status</button>
-          <button class="btn btn-ghost-secondary btn-sm" id="lang-toggle" onclick="toggleLang()">JA</button>
-        </div>
-      </div>
-    </header>
-
-    <div class="page-wrapper">
-      <!-- Dashboard 2-Pane View -->
-      <div id="dashboard-view" class="page-body">
-        <div class="container-xl">
-          <div class="row row-deck row-cards mb-3" id="stats-grid"></div>
-
-          <div class="row g-3">
-            <!-- Left Sidebar -->
-            <div class="col-md-4 col-lg-3">
-              <div class="card">
-                <div class="card-header d-flex gap-2">
-                  <input type="text" id="search" class="form-control form-control-sm" placeholder="Search..." oninput="renderDashboard()" />
-                  <button class="btn btn-success btn-sm text-nowrap" id="btn-toggle-add" onclick="toggleAddForm()">+ New</button>
-                </div>
-                <div class="list-group list-group-flush" id="sidebar-list"></div>
-              </div>
-            </div>
-
-            <!-- Right Main Area -->
-            <div class="col-md-8 col-lg-9">
-              <div id="add-card" class="card mb-3" style="display:none;">
-                <div class="card-header">
-                  <h3 class="card-title" id="add-title">Add Monitor</h3>
-                </div>
-                <div class="card-body">
-                  <form id="add-form">
-                    <div class="row g-2 mb-3">
-                      <div class="col-md-3">
-                        <select id="type" class="form-select" onchange="updateUrlPlaceholder()">
-                          <option value="http">HTTP(S)</option>
-                          <option value="tcp">TCP Port</option>
-                        </select>
-                      </div>
-                      <div class="col-md-4">
-                        <input type="text" id="name" class="form-control" placeholder="Name (e.g. My Blog)" required />
-                      </div>
-                      <div class="col-md-5">
-                        <input type="text" id="url" class="form-control" placeholder="https://example.com" required />
-                      </div>
-                      <div class="col-md-3">
-                        <input type="number" id="interval" class="form-control" value="30" min="10" placeholder="Interval (sec)" />
-                      </div>
-                      <div class="col-md-9">
-                        <input type="url" id="webhook" class="form-control" placeholder="Discord/Slack Webhook (optional)" />
-                      </div>
-                    </div>
-                    <div class="d-flex justify-content-between align-items-center">
-                      <label class="form-check m-0">
-                        <input type="checkbox" class="form-check-input" id="public" checked />
-                        <span class="form-check-label" id="label-public">Show on Public Status Page</span>
-                      </label>
-                      <button type="submit" class="btn btn-success" id="btn-add">+ Add Monitor</button>
-                    </div>
-                  </form>
-                </div>
-              </div>
-
-              <div id="detail-area"></div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Public Status View -->
-      <div id="public-view" class="page-body" style="display:none;">
-        <div class="container-md">
-          <div id="status-banner" class="alert alert-success mb-3" role="alert">All systems operational</div>
-          <div id="public-list" class="d-flex flex-column gap-3"></div>
-        </div>
-      </div>
+<body>
+  <header>
+    <div class="brand">
+      <img src="/icon.png" alt="PicoBeacon" style="width:24px;height:24px;border-radius:5px;" />
+      <span>PicoBeacon</span>
     </div>
+    <div class="nav-actions">
+      <button class="nav-btn active" id="tab-dashboard" onclick="switchMode('dashboard')">Dashboard</button>
+      <button class="nav-btn" id="tab-status" onclick="switchMode('status')">Public Status</button>
+      <button class="nav-btn" id="lang-toggle" onclick="toggleLang()">JA</button>
+    </div>
+  </header>
+
+  <div id="dashboard-view" class="layout">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <input type="text" id="search" class="input-sm" placeholder="Search..." oninput="renderDashboard()" />
+        <button class="btn-new" id="btn-toggle-add" onclick="toggleAddForm()">+ New</button>
+      </div>
+      <div id="sidebar-list" class="sidebar-list"></div>
+    </aside>
+
+    <main class="main">
+      <div id="add-card" class="card" style="display:none;">
+        <form id="add-form">
+          <div class="form-grid">
+            <select id="type" onchange="updateUrlPlaceholder()">
+              <option value="http">HTTP(S)</option>
+              <option value="tcp">TCP Port</option>
+            </select>
+            <input type="text" id="name" placeholder="Name (e.g. My Blog)" required />
+            <input type="text" id="url" placeholder="https://example.com" required />
+            <input type="number" id="interval" value="30" min="10" placeholder="Interval (sec)" />
+            <input type="url" id="webhook" placeholder="Discord/Slack Webhook (optional)" />
+          </div>
+          <div class="form-actions">
+            <label class="checkbox">
+              <input type="checkbox" id="public" checked />
+              <span id="label-public">Show on Public Status Page</span>
+            </label>
+            <button type="submit" class="primary" id="btn-add">Add Monitor</button>
+          </div>
+        </form>
+      </div>
+
+      <div id="stats-grid" class="stats-grid"></div>
+      <div id="detail-area"></div>
+    </main>
   </div>
 
-  <script src="https://cdn.jsdelivr.net/npm/@tabler/core@latest/dist/js/tabler.min.js"></script>
+  <div id="public-view" class="public-container" style="display:none;">
+    <div id="status-banner" class="banner all-up">All systems operational</div>
+    <div id="public-list"></div>
+  </div>
+
   <script>
     const i18n = {
       en: {
@@ -110,7 +295,6 @@
         publicStatus: 'Public Status',
         search: 'Search...',
         newBtn: '+ New',
-        addTitle: 'Add Monitor',
         allUp: 'All systems operational',
         hasDown: 'Some systems are experiencing issues',
         noMonitors: 'No monitors configured yet',
@@ -139,7 +323,6 @@
         publicStatus: '公開ステータス',
         search: '検索...',
         newBtn: '+ 新規',
-        addTitle: '監視対象を追加',
         allUp: 'すべてのシステムは正常に稼働しています',
         hasDown: '一部のシステムで障害が発生しています',
         noMonitors: '監視対象がまだ登録されていません',
@@ -178,7 +361,6 @@
       document.getElementById('lang-toggle').textContent = lang === 'en' ? '日本語' : 'EN';
       document.getElementById('search').placeholder = t('search');
       document.getElementById('btn-toggle-add').textContent = t('newBtn');
-      document.getElementById('add-title').textContent = t('addTitle');
       document.getElementById('name').placeholder = t('namePlaceholder');
       updateUrlPlaceholder();
       document.getElementById('interval').placeholder = t('intervalPlaceholder');
@@ -206,9 +388,9 @@
 
     function switchMode(next) {
       mode = next;
-      document.getElementById('tab-dashboard').className = mode === 'dashboard' ? 'btn btn-primary btn-sm' : 'btn btn-outline-secondary btn-sm';
-      document.getElementById('tab-status').className = mode === 'status' ? 'btn btn-primary btn-sm' : 'btn btn-outline-secondary btn-sm';
-      document.getElementById('dashboard-view').style.display = mode === 'dashboard' ? 'block' : 'none';
+      document.getElementById('tab-dashboard').classList.toggle('active', mode === 'dashboard');
+      document.getElementById('tab-status').classList.toggle('active', mode === 'status');
+      document.getElementById('dashboard-view').style.display = mode === 'dashboard' ? 'flex' : 'none';
       document.getElementById('public-view').style.display = mode === 'status' ? 'block' : 'none';
       loadMonitors();
     }
@@ -243,67 +425,65 @@
         : '100.0';
 
       document.getElementById('stats-grid').innerHTML = `
-        <div class="col-sm-6 col-lg-3"><div class="card card-sm"><div class="card-body"><div class="subheader">${t('statUp')}</div><div class="h1 mb-0 text-success">${upCount}</div></div></div></div>
-        <div class="col-sm-6 col-lg-3"><div class="card card-sm"><div class="card-body"><div class="subheader">${t('statDown')}</div><div class="h1 mb-0 text-danger">${downCount}</div></div></div></div>
-        <div class="col-sm-6 col-lg-3"><div class="card card-sm"><div class="card-body"><div class="subheader">${t('statPaused')}</div><div class="h1 mb-0 text-secondary">${pausedCount}</div></div></div></div>
-        <div class="col-sm-6 col-lg-3"><div class="card card-sm"><div class="card-body"><div class="subheader">${t('statAvgUptime')}</div><div class="h1 mb-0">${avgUptime}%</div></div></div></div>
+        <div class="stat-card"><div class="stat-label">${t('statUp')}</div><div class="stat-value up">${upCount}</div></div>
+        <div class="stat-card"><div class="stat-label">${t('statDown')}</div><div class="stat-value down">${downCount}</div></div>
+        <div class="stat-card"><div class="stat-label">${t('statPaused')}</div><div class="stat-value">${pausedCount}</div></div>
+        <div class="stat-card"><div class="stat-label">${t('statAvgUptime')}</div><div class="stat-value">${avgUptime}%</div></div>
       `;
 
       document.getElementById('sidebar-list').innerHTML = filtered.map(m => {
         const hbs = m.heartbeats || [];
         const isUp = hbs.length === 0 ? true : m.up;
-        const dotClass = !m.active ? 'bg-secondary' : (isUp ? 'bg-success' : 'bg-danger');
-        const activeClass = m.id === selectedId ? 'active' : '';
+        const dotClass = !m.active ? 'paused' : (isUp ? 'up' : 'down');
+        const selClass = m.id === selectedId ? 'selected' : '';
         return `
-          <a href="#" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center ${activeClass}" onclick="selectMonitor('${m.id}'); return false;">
-            <div class="d-flex align-items-center gap-2 text-truncate">
-              <span class="badge ${dotClass} badge-dot"></span>
-              <span class="text-truncate">${escapeHtml(m.name)}</span>
+          <div class="sidebar-item ${selClass}" onclick="selectMonitor('${m.id}')">
+            <div class="item-left">
+              <span class="dot ${dotClass}"></span>
+              <span class="item-name">${escapeHtml(m.name)}</span>
             </div>
-            <span class="text-secondary small">${m.uptime_percent ? m.uptime_percent.toFixed(1) : '100.0'}%</span>
-          </a>
+            <span class="item-uptime">${m.uptime_percent ? m.uptime_percent.toFixed(1) : '100.0'}%</span>
+          </div>
         `;
       }).join('');
 
       const detail = document.getElementById('detail-area');
       const m = lastList.find(x => x.id === selectedId) || lastList[0];
       if (!m) {
-        detail.innerHTML = `<div class="card"><div class="card-body text-center text-secondary py-5">${t('emptyHint')}</div></div>`;
+        detail.innerHTML = `<div class="card empty">${t('emptyHint')}</div>`;
         return;
       }
       selectedId = m.id;
       const hbs = m.heartbeats || [];
       const isUp = hbs.length === 0 ? true : m.up;
-      const statusBadge = !m.active
-        ? `<span class="badge bg-secondary-lt">${t('paused')}</span>`
-        : `<span class="badge ${isUp ? 'bg-success-lt' : 'bg-danger-lt'}">${isUp ? t('up') : t('down')}</span>`;
-      const sslBadge = m.ssl_days_left !== undefined && m.ssl_days_left !== null
-        ? `<span class="badge bg-blue-lt">SSL ${m.ssl_days_left}d</span>`
+      const statusPill = !m.active
+        ? `<span class="pill paused">${t('paused')}</span>`
+        : `<span class="pill ${isUp ? 'up' : 'down'}">${isUp ? t('up') : t('down')}</span>`;
+      const sslPill = m.ssl_days_left !== undefined && m.ssl_days_left !== null
+        ? `<span class="pill ssl">SSL ${m.ssl_days_left}d</span>`
         : '';
 
       detail.innerHTML = `
         <div class="card">
-          <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+          <div class="detail-header">
             <div>
-              <div class="d-flex align-items-center gap-2">
-                ${statusBadge}
-                <h3 class="card-title mb-0">${escapeHtml(m.name)}</h3>
-                ${sslBadge}
+              <div class="detail-title">
+                ${statusPill}
+                <span>${escapeHtml(m.name)}</span>
+                ${sslPill}
               </div>
-              <div class="text-secondary small mt-1">${escapeHtml(m.type ? m.type.toUpperCase() : 'HTTP')} • ${escapeHtml(m.url)}</div>
+              <div class="detail-url">${escapeHtml(m.type ? m.type.toUpperCase() : 'HTTP')} • ${escapeHtml(m.url)}</div>
             </div>
-            <div class="btn-list">
-              <button class="btn btn-outline-secondary btn-sm" onclick="toggleMonitor('${m.id}')">${m.active ? t('pause') : t('resume')}</button>
-              <button class="btn btn-outline-danger btn-sm" onclick="deleteMonitor('${m.id}')">${t('delete')}</button>
+            <div class="detail-actions">
+              <button class="ghost" onclick="toggleMonitor('${m.id}')">${m.active ? t('pause') : t('resume')}</button>
+              <button class="ghost-danger" onclick="deleteMonitor('${m.id}')">${t('delete')}</button>
             </div>
           </div>
-          <div class="card-body">
-            <div class="d-flex gap-4 mb-3 text-secondary small">
-              <span>${t('uptime')}: <strong class="text-body">${m.uptime_percent ? m.uptime_percent.toFixed(1) : '100.0'}%</strong></span>
-              <span>${t('latency')}: <strong class="text-body">${m.last_latency_ms || 0} ms</strong></span>
-            </div>
-            <div class="bars">${buildBars(hbs)}</div>
+          <div class="meta-row">
+            <span>${t('uptime')}: <strong>${m.uptime_percent ? m.uptime_percent.toFixed(1) : '100.0'}%</strong></span>
+            <span>${t('latency')}: <strong>${m.last_latency_ms || 0} ms</strong></span>
           </div>
+          <div class="bars">${buildBars(hbs)}</div>
         </div>
       `;
     }
@@ -312,35 +492,33 @@
       const container = document.getElementById('public-list');
       const banner = document.getElementById('status-banner');
       if (lastList.length === 0) {
-        banner.className = 'alert alert-info mb-3';
+        banner.className = 'banner all-up';
         banner.textContent = t('noMonitors');
-        container.innerHTML = `<div class="card"><div class="card-body text-center text-secondary py-5">${t('emptyHint')}</div></div>`;
+        container.innerHTML = `<div class="card empty">${t('emptyHint')}</div>`;
         return;
       }
       const anyDown = lastList.some(m => m.active && m.heartbeats && m.heartbeats.length > 0 && !m.up);
-      banner.className = anyDown ? 'alert alert-danger mb-3' : 'alert alert-success mb-3';
+      banner.className = 'banner ' + (anyDown ? 'has-down' : 'all-up');
       banner.textContent = anyDown ? t('hasDown') : t('allUp');
 
       container.innerHTML = lastList.map(m => {
         const hbs = m.heartbeats || [];
         const isUp = hbs.length === 0 ? true : m.up;
-        const badge = !m.active
-          ? `<span class="badge bg-secondary-lt">${t('paused')}</span>`
-          : `<span class="badge ${isUp ? 'bg-success-lt' : 'bg-danger-lt'}">${isUp ? t('up') : t('down')}</span>`;
+        const pill = !m.active
+          ? `<span class="pill paused">${t('paused')}</span>`
+          : `<span class="pill ${isUp ? 'up' : 'down'}">${isUp ? t('up') : t('down')}</span>`;
         return `
           <div class="card">
-            <div class="card-body">
-              <div class="d-flex justify-content-between align-items-center mb-2">
-                <div class="d-flex align-items-center gap-2 fw-bold">
-                  ${badge}
-                  <span>${escapeHtml(m.name)}</span>
-                </div>
-                <div class="text-secondary small">
-                  ${m.uptime_percent ? m.uptime_percent.toFixed(1) : '100.0'}% • ${m.last_latency_ms || 0} ms
-                </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+              <div style="display:flex;align-items:center;gap:10px;font-weight:600;font-size:0.95rem;">
+                ${pill}
+                <span>${escapeHtml(m.name)}</span>
               </div>
-              <div class="bars">${buildBars(hbs)}</div>
+              <div style="font-size:0.82rem;color:var(--muted);font-variant-numeric:tabular-nums;">
+                ${m.uptime_percent ? m.uptime_percent.toFixed(1) : '100.0'}% • ${m.last_latency_ms || 0} ms
+              </div>
             </div>
+            <div class="bars">${buildBars(hbs)}</div>
           </div>
         `;
       }).join('');
